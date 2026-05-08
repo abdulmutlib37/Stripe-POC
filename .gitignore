@@ -46,3 +46,11 @@ app.*.map.json
 
 # Environment files
 .env
+.env.*
+**/.env
+**/.env.*
+!.env.example
+
+# Node / backend
+node_modules/
+backend/node_modules/

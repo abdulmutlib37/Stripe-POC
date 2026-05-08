@@ -1,16 +1,14 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'services/stripe_service.dart';
 import 'screens/product_list_screen.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
-  // 1. Load .env file (contains Stripe keys)
-  await dotenv.load(fileName: '.env');
-
-  // 2. Initialize Stripe — call once before runApp()
+  // Initialize Stripe with publishable key from app config.
+  // Keep the secret key only in backend/.env.
   await StripeService.instance.initialize(
+    publishableKey: 'pk_test_51TUiXL06StN3VpsFj18j6CpdxOgLcsZgZkf1bpy84GqfSdJEMY0JR0wWdFcUCYXfuLs1d1XEmYTDeveR8tBBGMPS00AIreiSSI',
     merchantDisplayName: 'Tech Store', // shown on Apple Pay sheet
   );
 

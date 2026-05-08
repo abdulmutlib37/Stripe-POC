@@ -21,7 +21,6 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter_stripe/flutter_stripe.dart';
 import 'package:http/http.dart' as http;
-import 'package:flutter_dotenv/flutter_dotenv.dart';
 
 // ── Result type ───────────────────────────────────────────────
 enum PaymentStatus { success, cancelled, failed }
@@ -61,15 +60,10 @@ class StripeService {
   //   Pass publishableKey from your own config/env system.
   //   The merchantDisplayName appears on the payment sheet.
   Future<void> initialize({
-    String? publishableKey,
+    required String publishableKey,
     String merchantDisplayName = 'My Store',
   }) async {
-    final key = publishableKey ??
-        dotenv.env['STRIPE_PUBLISHABLE_KEY'] ??
-        (throw Exception(
-            'STRIPE_PUBLISHABLE_KEY not set. Pass it explicitly or add it to .env'));
-
-    Stripe.publishableKey = key;
+    Stripe.publishableKey = publishableKey;
     Stripe.merchantIdentifier = 'merchant.com.yourapp'; // for Apple Pay
     await Stripe.instance.applySettings();
 
@@ -144,43 +138,42 @@ class StripeService {
   // │  );                                                     │
   // │  return jsonDecode(res.body)['client_secret'];          │
   // └─────────────────────────────────────────────────────────┘
-  Future<String> _createPaymentIntent({
-    required int amountInCents,
-    required String currency,
-    String? description,
-    Map<String, dynamic>? metadata,
-  }) async {
-    final secretKey = dotenv.env['STRIPE_SECRET_KEY'] ??
-        (throw Exception('STRIPE_SECRET_KEY not set in .env'));
+Future<String> _createPaymentIntent({
+  required int amountInCents,
+  required String currency,
+  String? description,
+  Map<String, dynamic>? metadata,
+}) async {
+  // 🔴 In production replace with your real deployed URL
+  const backendUrl = 'http://172.20.0.153:3000';
 
-    final body = {
-      'amount': amountInCents.toString(),
-      'currency': currency.toLowerCase(),
+  final response = await http.post(
+    Uri.parse('$backendUrl/create-payment-intent'),
+    headers: {
+      'Content-Type': 'application/json',
+      // Add your auth header here when you have login:
+      // 'Authorization': 'Bearer $userJwtToken',
+    },
+    body: jsonEncode({
+      'amountInCents': amountInCents,
+      'currency': currency,
       if (description != null) 'description': description,
-      'payment_method_types[]': 'card',
-      // Spread metadata as flat key-value pairs the way Stripe expects
-      if (metadata != null)
-        ...metadata.map((k, v) => MapEntry('metadata[$k]', v.toString())),
-    };
+      if (metadata != null) ...metadata,
+    }),
+  );
 
-    final response = await http.post(
-      Uri.parse('https://api.stripe.com/v1/payment_intents'),
-      headers: {
-        'Authorization': 'Bearer $secretKey',
-        'Content-Type': 'application/x-www-form-urlencoded',
-      },
-      body: body,
-    );
-
-    if (response.statusCode != 200) {
-      final error = jsonDecode(response.body)['error'];
-      throw Exception('[Stripe] ${error['message']}');
-    }
-
-    final data = jsonDecode(response.body);
-    return data['client_secret'] as String;
+  if (response.statusCode != 200) {
+    final error = jsonDecode(response.body)['error'];
+    throw Exception('Backend error: $error');
   }
 
+  final data = jsonDecode(response.body) as Map<String, dynamic>;
+  final clientSecret = data['client_secret'] ?? data['clientSecret'];
+  if (clientSecret is! String || clientSecret.isEmpty) {
+    throw Exception('Backend error: missing client secret');
+  }
+  return clientSecret;
+}
   // ── Step 2: Initialize Payment Sheet ───────────────────────
   Future<void> _initPaymentSheet({
     required String clientSecret,
