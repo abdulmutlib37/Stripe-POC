@@ -1,0 +1,31 @@
+name: stripe_poc
+description: Stripe Payment POC for Flutter
+
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: '>=3.0.0 <4.0.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+  # Stripe official Flutter SDK
+  flutter_stripe: ^10.2.0
+
+  # HTTP client for calling your backend
+  http: ^1.2.1
+
+  # Environment variable loading (for keys)
+  flutter_dotenv: ^5.1.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^3.0.0
+
+flutter:
+  uses-material-design: true
+  assets:
+    - .env  # dotenv file for API keys
